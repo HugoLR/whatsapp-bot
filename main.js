@@ -1,5 +1,8 @@
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrCode = require("qrcode-terminal");
+require('dotenv').config();
+
+const GROUP_NAME = process.env.GROUP_NAME;
 
 const client = new Client({
     authStrategy: new LocalAuth(),
@@ -13,11 +16,19 @@ client.once("ready", async () => {
   console.log("Client is ready!");
   const chats = await client.getChats();
 
-  const group = chats.forEach(chat => {
-    if (chat.isGroup) {
-      console.log(chat.name);
-    }
-  });
+  const group = chats.find(chat => chat.isGroup && chat.name === GROUP_NAME);
+
+  if (!group) {
+    console.error("Group not found");
+    return;
+  }
+
+  try {
+    await group.sendMessage("Hola familia, buen dia 🌞!");
+    console.log("Message sent to the group");
+  } catch (error) {
+    console.error("Failed to send message:", error);
+  }
 
 })
 
