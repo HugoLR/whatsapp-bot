@@ -1,40 +1,28 @@
-const { Client, LocalAuth } = require("whatsapp-web.js");
-const qrCode = require("qrcode-terminal");
-require('dotenv').config();
+import { validateConfig, config } from "./src/config/index.js";
+import WhatsAppService from "./src/services/whatsapp.js";
+import OpenAIService from "./src/services/openai.js";
+import MessageHandler from "./src/handlers/messageHandler.js";
 
-const GROUP_NAME = process.env.GROUP_NAME;
-
-const client = new Client({
-    authStrategy: new LocalAuth(),
-    webVersionCache: {
-      type: 'remote',
-      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
-    },
-});
-
-client.once("ready", async () => {
-  console.log("Client is ready!");
-  const chats = await client.getChats();
-
-  const group = chats.find(chat => chat.isGroup && chat.name === GROUP_NAME);
-
-  if (!group) {
-    console.error("Group not found");
-    return;
-  }
-
+async function main() {
   try {
-    await group.sendMessage("Hola familia, buen dia 🌞!");
-    console.log("Message sent to the group");
+    validateConfig();
+
+    const whatsappService = new WhatsAppService();
+    const openaiService = new OpenAIService();
+    const messageHandler = new MessageHandler(whatsappService, openaiService);
+
+    whatsappService.getClient().once("ready", async () => {
+      console.log("WhatsApp Client is ready!");
+
+      await messageHandler.sendGreeting(config.whatsapp.groupName);
+    });
+
+    await whatsappService.initialize();
+
   } catch (error) {
-    console.error("Failed to send message:", error);
+    console.error("Error in main application:", error);
+    process.exit(1);
   }
+}
 
-})
-
-client.on("qr", (qr) => {
-  console.log('QR recieved', qr);
-  qrCode.generate(qr, { small: true });
-})
-
-client.initialize();
+main();
